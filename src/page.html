@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D calendar</title>
+<style>
+:root{--fog:#d8e0e3;--ink:#15252e;--soft:#4b616c;--petrol:#24414f;--card:#f3f5f3;--line:#b4c1c7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fog);color:var(--ink);font:15px/1.35 Bahnschrift,"DIN Alternate","Avenir Next","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #1c6fd0;outline-offset:2px}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#c.grab{cursor:grabbing}#c.hit{cursor:pointer}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;color:var(--soft);padding:0}
+#labels .day{font-size:15px;color:var(--ink)}
+#labels .now{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#labels button{pointer-events:auto;padding:6px}
+#labels button:hover{color:var(--ink);text-decoration:underline}
+#labels .ev{white-space:normal;font-size:12px;line-height:1.15;color:var(--ink);overflow:hidden}
+#labels .ev b{display:block;font-weight:400;color:var(--soft)}
+header{position:fixed;left:24px;top:18px;pointer-events:none}
+header>*{pointer-events:auto}
+h1{font-size:15px;font-weight:400;margin:0;color:var(--soft)}
+.month{display:flex;align-items:center;gap:4px;margin-left:-2px}
+.month h2{font-size:34px;line-height:1.15;font-weight:600;margin:0 8px 0 0;letter-spacing:-.01em}
+.month button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.month button:hover{background:#c5d0d5}
+.month svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.month #hoy{width:auto;border-radius:20px;padding:0 12px}
+#side{position:fixed;right:20px;top:20px;width:216px}
+#side fieldset{border:0;margin:0 0 16px;padding:0}
+#side legend{padding:0;color:var(--soft);font-size:13px;margin-bottom:3px}
+.key{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:5px 6px;border-radius:6px;margin-left:-6px}
+.key:hover{background:#c9d4d8}
+.key[aria-pressed=false]{opacity:.4;text-decoration:line-through}
+.key svg{width:38px;height:16px;flex:none}
+.dot{width:16px;height:16px;border-radius:50%;margin:0 11px;flex:none}
+.hrs{display:flex;gap:6px;align-items:center}
+#out{font-size:13px;margin-top:6px}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0}
+.main{background:var(--ink);color:#fff;border-radius:6px;padding:10px 16px}
+.main:hover{background:var(--petrol)}
+.plain{text-decoration:underline;text-underline-offset:3px;color:var(--soft);padding:8px 0;font-size:13px}
+#foot{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#cap{margin:0;text-align:center;max-width:96ch;padding:0 16px;color:var(--soft);font-size:14px}
+#views{pointer-events:auto;display:flex;background:var(--petrol);border-radius:10px;padding:4px}
+#views button{color:#d5e1e6;padding:8px 15px 7px;border-radius:7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px}
+#views svg{width:26px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#views .f{fill:currentColor}
+#views button:hover{color:#fff}
+#views button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+#tip{position:fixed;right:20px;top:420px;width:216px;pointer-events:none;background:var(--ink);color:#fff;padding:12px 14px;border-radius:10px;font-size:13px;z-index:4;box-shadow:0 10px 30px #15252e40;overflow:hidden}
+#tip>*{display:block}#tip b{font-size:16px;font-weight:600;margin-bottom:4px;overflow-wrap:anywhere}#tip span{color:#d5e1e6;margin-top:1px}#tip .when{color:#fff;font-size:15px;margin:3px 0}#tip small{color:#a9bcc5;font-size:12px}
+#tip .loc{overflow-wrap:anywhere}#tip p{margin:6px 0 0;color:#c3d2d9;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+#tip em{font-style:normal;color:#a9bcc5;margin-top:6px;font-size:12px}#tip .hint{color:#8fa6b1;margin-top:2px}
+#tip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);padding:22px;width:min(360px,calc(100vw - 32px));box-shadow:0 18px 50px #15252e55}
+dialog::backdrop{background:#15252e40}
+dialog h3{margin:0 0 14px;font-size:21px;font-weight:600}
+dialog label,dialog fieldset{display:block;margin:0 0 12px;border:0;padding:0;font-size:13px;color:var(--soft)}
+dialog legend{padding:0}
+dialog input:not([type=radio]),dialog select{display:block;width:100%;background:#fff;color:var(--ink);font-size:16px;margin-top:3px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.opt{display:flex;gap:6px;margin-top:4px}
+dialog .opt label{flex:1;margin:0;position:relative;cursor:pointer;text-align:center;border-radius:7px;padding:8px 2px;border:2px solid transparent;font-size:12px;background:#e3e9ea}
+.opt input{position:absolute;opacity:0}
+dialog .opt label:has(:checked){border-color:var(--ink);color:var(--ink)}
+.opt label:has(:focus-visible){outline:3px solid #1c6fd0}
+.opt svg{display:block;width:44px;height:18px;margin:0 auto 4px}
+.opt .dot{display:block;margin:0 auto 4px}
+.act{display:flex;gap:12px;align-items:center;margin-top:18px}
+.act #del{margin-left:auto;color:#a5301c}
+#more{display:none}
+#gline{margin-top:2px;font-size:13px;color:var(--soft)}#gline b{color:#a5301c;font-weight:400}
+#gline button{pointer-events:auto;background:#a5301c;color:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
+#gbox p{margin:6px 0 4px;font-size:13px;color:var(--soft)}.gbtn{width:100%}
+#toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;z-index:9;max-width:calc(100vw - 32px);box-shadow:0 8px 24px #15252e44}
+#toast.bad{background:#a5301c}
+#gnote{font-size:13px;color:var(--soft);background:#e3e9ea;border-radius:7px;padding:8px 10px;margin:0 0 12px}#gnote a{color:var(--ink)}
+dialog input:disabled,dialog select:disabled{background:#eef1f0;color:var(--soft)}
+@media(max-width:820px){
+ header{left:16px;top:calc(10px + env(safe-area-inset-top))}
+ .month{margin-top:10px}
+ .month h2{font-size:25px;margin-right:2px}
+ #more{display:block;position:fixed;right:12px;top:calc(8px + env(safe-area-inset-top));padding:9px 12px;background:var(--petrol);color:#fff;border-radius:8px;font-size:14px;z-index:3}
+ #side{display:none;top:calc(56px + env(safe-area-inset-top));right:12px;background:var(--card);padding:16px;border-radius:12px;box-shadow:0 12px 40px #15252e44;z-index:3;width:240px;max-height:calc(100vh - 160px);overflow:auto}
+ #side.open{display:block}
+ #views button{padding:7px 7px 6px;font-size:12px}
+ #tip{right:12px;left:12px;width:auto;bottom:auto;top:calc(108px + env(safe-area-inset-top))!important;max-height:42vh!important;padding:10px 12px}
+ #tip p{-webkit-line-clamp:2;margin-top:3px}#tip b{font-size:15px;margin-bottom:2px}#tip .when{font-size:14px;margin:1px 0}#tip em{margin-top:3px}
+ #tip.low{top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom))}
+ #cap{font-size:13px}
+}
+</style></head><body>
+<canvas id="c" aria-label="Calendario en 3D. Cada varilla es un día y cada anillo un evento."></canvas>
+<div id="labels"></div>
+<header><h1>3D calendar</h1>
+<div class="month"><h2 id="title" aria-live="polite"></h2>
+<button id="prev" aria-label="Anterior"><svg viewBox="0 0 20 20"><path d="M12.5 4 6.500 10l6 6"/></svg></button>
+<button id="next" aria-label="Siguiente"><svg viewBox="0 0 20 20"><path d="m7.500 4 6 6-6 6"/></svg></button>
+<button id="hoy">Hoy</button></div><div id="gline" hidden></div></header>
+<button id="more" aria-expanded="false">Opciones</button>
+<aside id="side">
+<fieldset><legend>Google Calendar</legend><div id="gbox"></div></fieldset>
+<fieldset><legend>Forma del anillo: tipo de evento</legend><div id="kshape"></div></fieldset>
+<fieldset><legend>Color: área</legend><div id="kcol"></div></fieldset>
+<fieldset><legend>Horas activas del día</legend><div class="hrs"><select id="h0" aria-label="Desde"></select> a <select id="h1" aria-label="Hasta"></select></div><div id="out"></div></fieldset>
+<button class="main" id="add">Agregar evento</button><br>
+<button class="plain" id="clear">Borrar los ejemplos</button>
+</aside>
+<div id="foot"><p id="cap"></p><nav id="views" aria-label="Vistas">
+<button data-v="frente"><svg viewBox="0 0 26 22"><path d="M3 2h20v18H3zM3 8h20M3 14h20M9.700 2v18M16.300 2v18"/></svg>Frente</button>
+<button data-v="arriba"><svg viewBox="0 0 26 22"><path d="M3 2h20M6 2v18M13 2v18M20 2v18"/><path class="f" d="M4 6h4v3H4zM11 12h4v3h-4zM18 8h4v3h-4z"/></svg>Arriba</button>
+<button data-v="costado"><svg viewBox="0 0 26 22"><path d="M3 2v18M3 5h20M3 11h20M3 17h20"/><path class="f" d="M8 3h3v4H8zM15 9h3v4h-3zM10 15h3v4h-3z"/></svg>Costado</button>
+<button data-v="iso"><svg viewBox="0 0 26 22"><path d="m13 2 9 4.500v9L13 20l-9-4.500v-9zM4 6.500l9 4.500 9-4.500M13 11v9"/></svg>Isométrica</button>
+<button data-v="mes"><svg viewBox="0 0 26 22"><path d="m3 3 3 2.500"/><circle class="f" cx="5.5" cy="5" r="1.600"/><path d="m11 3 3 2.500"/><circle class="f" cx="13.5" cy="5" r="1.600"/><path d="m19 3 3 2.500"/><circle class="f" cx="21.5" cy="5" r="1.600"/><path d="m3 10 3 2.500"/><circle class="f" cx="5.5" cy="12" r="1.600"/><path d="m11 10 3 2.500"/><circle class="f" cx="13.5" cy="12" r="1.600"/><path d="m19 10 3 2.500"/><circle class="f" cx="21.5" cy="12" r="1.600"/><path d="m3 17 3 2.500"/><circle class="f" cx="5.5" cy="19" r="1.600"/><path d="m11 17 3 2.500"/><circle class="f" cx="13.5" cy="19" r="1.600"/><path d="m19 17 3 2.500"/><circle class="f" cx="21.5" cy="19" r="1.600"/></svg>Mes completo</button>
+<button data-v="semana"><svg viewBox="0 0 26 22"><path d="M2 4h22M4 4v15M7 4v15M10 4v15M13 4v15M16 4v15M19 4v15M22 4v15"/></svg>Semana</button>
+</nav></div>
+<div id="tip" hidden aria-live="polite"></div><div id="toast" role="status" hidden></div>
+<dialog id="dlg"><form id="form" method="dialog"><h3 id="dt"></h3>
+<p id="gnote" hidden></p>
+<label>Título<input name="name" required maxlength="60" autocomplete="off"></label>
+<label>Día<input name="date" type="date" required></label>
+<div class="row"><label>Empieza<input name="time" type="time" required></label><label>Dura<select name="dur"></select></label></div>
+<fieldset><legend>Tipo</legend><div class="opt" id="oshape"></div></fieldset>
+<fieldset><legend>Área</legend><div class="opt" id="ocol"></div></fieldset>
+<div class="act"><button class="main" value="ok">Guardar evento</button><button type="button" class="plain" id="cancel">Cancelar</button><button type="button" class="plain" id="del">Borrar evento</button></div>
+</form></dialog>
+<script>/*BUNDLE*/</script></body></html>
